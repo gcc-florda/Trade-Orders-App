@@ -1,0 +1,111 @@
+version: '3.8'
+
+services:
+  trade-app-1:
+    build:
+      context: ../node-server
+      dockerfile: Dockerfile
+    container_name: trade-app-1
+    environment:
+      - INSTANCE_NAME=trade-app-1
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "3001:3000"
+    networks:
+      - app-network
+
+  trade-app-2:
+    build:
+      context: ../node-server
+      dockerfile: Dockerfile
+    container_name: trade-app-2
+    environment:
+      - INSTANCE_NAME=trade-app-2
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "3002:3000"
+    networks:
+      - app-network
+
+  trade-app-3:
+    build:
+      context: ../node-server
+      dockerfile: Dockerfile
+    container_name: trade-app-3
+    environment:
+      - INSTANCE_NAME=trade-app-3
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "3003:3000"
+    networks:
+      - app-network
+
+  rust-server:
+    build:
+      context: ../rust-server
+      dockerfile: Dockerfile
+    container_name: rust-server
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "3004:3000"
+    networks:
+      - app-network
+
+  trade-app-result:
+    build:
+      context: ../node-server-2
+      dockerfile: Dockerfile
+    container_name: trade-app-result
+    environment:
+      - INSTANCE_NAME=trade-app-result
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "3005:3000"
+    networks:
+      - app-network
+
+  trade-app-nginx:
+    image: nginx:alpine
+    container_name: trade-app-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ../nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - trade-app-1
+      - trade-app-2
+      - trade-app-3
+    networks:
+      - app-network
+    
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-trade-app
+    ports:
+      - "5672:5672"  
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
